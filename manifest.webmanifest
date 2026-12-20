@@ -1,7 +1,7 @@
 {
- "name": "كروت الفيزياء",
- "short_name": "كروت الفيزياء",
- "description": "امسح الكرت، وافهم فكرة الحل",
+ "name": "بطاقات الفيزياء",
+ "short_name": "بطاقات الفيزياء",
+ "description": "امسح الرمز، وافهم فكرة الحل",
  "lang": "ar",
  "dir": "rtl",
  "start_url": "./index.html",

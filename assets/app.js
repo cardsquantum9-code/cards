@@ -63,7 +63,7 @@ document.querySelectorAll("[data-springs]").forEach((figure) => {
     draw();
     requestAnimationFrame(frame);
   };
-  const label = () => { button.textContent = playing ? "وقّف الحركة" : "شغّل الحركة"; };
+  const label = () => { button.textContent = playing ? "إيقاف الحركة" : "تشغيل الحركة"; };
 
   button.hidden = false;
   button.addEventListener("click", () => {
@@ -122,11 +122,11 @@ if (markBox) {
     show();
     const group = markBox.dataset.group.split(" ");
     const done = group.filter((x) => marks[x] === "ok").length;
-    const words = ["مبروك!", "تهانينا!", "برافو عليك!", "ممتاز!"];
+    const words = ["أحسنت!", "تهانينا!", "رائع!", "ممتاز!"];
     cheer.querySelector("h2").textContent = words[Math.floor(Math.random() * words.length)];
     cheer.querySelector("p").textContent = done === group.length
-      ? `خلصت كل الكروت الجاهزة من ${markBox.dataset.topic}!`
-      : `صرت فهمان ${done} من ${group.length} من ${markBox.dataset.topic}.`;
+      ? `أتممتَ جميع البطاقات الجاهزة من بحث ${markBox.dataset.topic}!`
+      : `فهمتَ ${done} من ${group.length} من بطاقات ${markBox.dataset.topic}.`;
     const confetti = cheer.querySelector(".confetti");
     confetti.replaceChildren();
     if (!calm) {
@@ -182,7 +182,7 @@ if (markBox) {
       d.style.setProperty("--full", i < index ? 1 : i > index ? 0 : Math.min(1, time / lengths[index]));
     });
   };
-  const label = () => { part('[data-do="play"]').textContent = playing ? "وقّف" : "شغّل"; };
+  const label = () => { part('[data-do="play"]').textContent = playing ? "إيقاف" : "تشغيل"; };
   const tick = (now) => {
     if (!playing || !review.open) return;
     const step = last === null ? 0 : Math.min(now - last, 100) / 1000;
@@ -238,7 +238,7 @@ addEventListener("pageshow", (event) => { if (event.persisted) location.reload()
 const waiting = Object.keys(marks).filter((id) => marks[id] === "again");
 const toReview = document.querySelector(".to-review");
 if (toReview && waiting.length) {
-  toReview.textContent = `كروت للمراجعة: ${waiting.length}`;
+  toReview.textContent = `بطاقات للمراجعة: ${waiting.length}`;
   toReview.hidden = false;
 }
 const reviewList = document.querySelector("#review-list");
@@ -249,7 +249,7 @@ if (reviewList) {
     if (!li.hidden) count++;
   });
   reviewList.hidden = !count;
-  if (!count) document.querySelector("#review-note").textContent = "ما عندك كروت للمراجعة هلق. الكرت اللي بتحط عليه «بدي راجعها» بيطلع هون.";
+  if (!count) document.querySelector("#review-note").textContent = "لا توجد بطاقات للمراجعة الآن. تظهر هنا كل بطاقة تختار لها «أريد مراجعتها».";
 }
 
 document.querySelectorAll("[data-mark]").forEach((el) => {
@@ -262,7 +262,7 @@ const progress = document.querySelector(".progress");
 if (progress) {
   const ids = [...document.querySelectorAll("[data-mark]")].map((el) => el.dataset.mark);
   const done = ids.filter((id) => marks[id] === "ok").length;
-  progress.querySelector("p").textContent = `فهمت ${done} من ${ids.length} كروت جاهزة`;
+  progress.querySelector("p").textContent = `البطاقات التي فهمتها: ${done} من ${ids.length}`;
   progress.hidden = false;
   requestAnimationFrame(() => requestAnimationFrame(() => {
     progress.querySelector("i").style.width = `${(100 * done) / ids.length}%`;
@@ -298,8 +298,8 @@ if (form) {
     const id = m ? `${m[1]}-${m[2].padStart(2, "0")}` : "";
     if (ready.includes(id)) { sound.play("open"); sound.leave(`c/${id}/index.html`); return; }
     document.querySelector("#find-error").textContent = m
-      ? `شرح الكرت ${id} لسا ما نزل.`
-      : "اكتب الرقم متل ما هو على الكرت، مثلاً M1-19.";
+      ? `شرح البطاقة ${id} غير متوفر بعد.`
+      : "اكتب الرقم كما هو على البطاقة، مثل M1-19.";
   });
 }
 
@@ -314,13 +314,13 @@ if (install && !matchMedia("(display-mode: standalone)").matches && !navigator.s
   // أندرويد: المتصفح بيعطينا نافذة الإضافة الجاهزة
   addEventListener("beforeinstallprompt", (event) => {
     event.preventDefault();
-    text.textContent = "خلي الموقع على شاشة جوالك متل التطبيق";
+    text.textContent = "أضف الموقع إلى شاشة هاتفك ليعمل كالتطبيق";
     button.hidden = install.hidden = false;
     button.onclick = async () => { await event.prompt(); install.hidden = true; };
   });
   // آيفون: ما في نافذة جاهزة، فمنشرح الطريقة
   if (/iPhone|iPad/.test(navigator.userAgent)) {
-    text.textContent = "لتضيف الموقع على شاشتك: اضغط زر المشاركة، وبعدها «إضافة إلى الشاشة الرئيسية»";
+    text.textContent = "لإضافة الموقع إلى شاشتك: اضغط زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية»";
     install.hidden = false;
   }
 }

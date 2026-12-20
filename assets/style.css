@@ -40,6 +40,8 @@ h2 { font-size: 1.3rem; line-height: 1.5; }
 .top a:hover { color: var(--ink); }
 .top img { width: 38px; height: 38px; }
 .top a + a { color: var(--sec); margin-inline-start: auto; }
+/* على الجوال بيكفي الشعار، حتى ما ينكسر السطر */
+@media (max-width: 480px) { .top a:first-child { font-size: 0; } }
 
 /* ===== القوانين ===== */
 .math { font-family: "Cambria Math", Cambria, Georgia, serif; font-weight: 400; white-space: nowrap; display: inline-block; font-size: 1.12em; }
