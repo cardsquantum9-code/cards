@@ -132,6 +132,27 @@ if (markBox) {
   let playing = false;
   let last = null;
 
+  // الصوت: كل مشهد إله ملف. إذا ما في تسجيل أو ما اشتغل، المشهد بيمشي عالوقت متل العادة
+  const tracks = scenes.map((s) => s.dataset.audio);
+  const voice = new Audio();
+  const mute = part('[data-do="mute"]');
+  let speaking = false;
+  let tail = 0; // سكتة صغيرة بعد كل جملة
+  try { voice.muted = localStorage.getItem("cards-muted") === "1"; } catch { /* التخزين مسكر */ }
+  mute.hidden = !tracks.some(Boolean);
+  mute.setAttribute("aria-pressed", String(!voice.muted));
+  voice.addEventListener("error", () => { speaking = false; });
+  const speak = () => {
+    if (speaking && !voice.ended) voice.play().catch((e) => { if (e.name !== "AbortError") speaking = false; });
+  };
+  const loadVoice = () => {
+    voice.pause();
+    tail = 0;
+    speaking = Boolean(tracks[index]);
+    if (speaking) voice.src = tracks[index];
+    if (playing) speak();
+  };
+
   const drawScene = () => {
     const scene = scenes[index];
     scene.querySelectorAll("svg[data-period]").forEach((svg) => {
@@ -149,16 +170,20 @@ if (markBox) {
       energy.querySelector("span.ep b").textContent = `${ep}%`;
       energy.querySelector("span.ek b").textContent = `${100 - ep}%`;
     }
+    const filled = speaking && voice.duration > 0 ? voice.currentTime / voice.duration : time / lengths[index];
     [...dots.children].forEach((d, i) => {
-      d.style.setProperty("--full", i < index ? 1 : i > index ? 0 : Math.min(1, time / lengths[index]));
+      d.style.setProperty("--full", i < index ? 1 : i > index ? 0 : Math.min(1, filled));
     });
   };
   const label = () => { part('[data-do="play"]').textContent = playing ? "وقّف" : "شغّل"; };
   const tick = (now) => {
     if (!playing || !review.open) return;
-    if (last !== null) time += Math.min(now - last, 100) / 1000;
+    const step = last === null ? 0 : Math.min(now - last, 100) / 1000;
     last = now;
-    if (time >= lengths[index]) { go(index + 1); if (!playing) return; }
+    time += step;
+    if (speaking && voice.ended) tail += step;
+    if (speaking && !voice.currentTime && time > 6) speaking = false; // النت ما عم يجيب الصوت
+    if (speaking ? tail > 0.6 : time >= lengths[index]) { go(index + 1); if (!playing) return; }
     drawScene();
     requestAnimationFrame(tick);
   };
@@ -167,6 +192,7 @@ if (markBox) {
     playing = on;
     last = null;
     label();
+    if (on) speak(); else voice.pause();
     if (start) requestAnimationFrame(tick);
   };
   const go = (n) => {
@@ -174,6 +200,7 @@ if (markBox) {
     index = Math.max(0, n);
     time = 0;
     scenes.forEach((s, i) => { s.hidden = i !== index; });
+    loadVoice();
     drawScene();
   };
   const actions = {
@@ -184,18 +211,24 @@ if (markBox) {
     got: () => { review.close(); congratulate(); },
     later: () => { only(".kept"); part(".kept .go").focus(); },
     close: () => review.close(),
+    mute: () => {
+      voice.muted = !voice.muted;
+      mute.setAttribute("aria-pressed", String(!voice.muted));
+      try { localStorage.setItem("cards-muted", voice.muted ? "1" : "0"); } catch { /* التخزين مسكر */ }
+    },
   };
   review.addEventListener("click", (event) => {
     const button = event.target.closest("[data-do]");
     if (button) actions[button.dataset.do]();
   });
-  review.addEventListener("close", () => { playing = false; });
+  review.addEventListener("close", () => { playing = false; voice.pause(); });
 
   buttons.forEach((b) => b.addEventListener("click", () => {
     if (b.value === "ok") { congratulate(); return; }
     saveMark(id, "again");
     show();
     review.showModal();
+    tracks.forEach((t) => t && fetch(t).catch(() => {})); // منجهز الصوت كله من الأول
     if (scenes.length) actions.again(); else actions.later();
   }));
 }

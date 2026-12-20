@@ -16,7 +16,7 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET" || !(ours || font)) return;
   event.respondWith(
     fetch(request).then((response) => {
-      if (response.ok || response.type === "opaque") {
+      if (response.status === 200 || response.type === "opaque") {
         const copy = response.clone();
         event.waitUntil(caches.open(CACHE).then((c) => c.put(request, copy)));
       }
