@@ -92,6 +92,23 @@ if (sine) {
   }
 }
 
+// ===== اختيار الإجابة =====
+const quiz = document.querySelector(".quiz");
+if (quiz) {
+  const options = [...quiz.querySelectorAll("button")];
+  const note = quiz.querySelector("p");
+  options.forEach((b, i) => b.addEventListener("click", () => {
+    const right = i === Number(quiz.dataset.correct);
+    b.classList.add(right ? "right" : "wrong");
+    if (right) options.forEach((x) => { x.disabled = true; }); else b.disabled = true;
+    note.textContent = right
+      ? "إجابة صحيحة! اقرأ خطوات الحل لتتأكد من طريقتك."
+      : "ليست هذه الإجابة الصحيحة. اقرأ فكرة الحل، ثم حاول مرة أخرى.";
+    note.className = right ? "good" : "bad";
+    sound.play(right ? "arrive" : "later");
+  }));
+}
+
 // ===== 2) "فهمتها" و"بدي راجعها" =====
 // بينحفظوا بجوال الطالب نفسه، وما بيوصلنا شي منهم.
 const KEY = "physics-cards";

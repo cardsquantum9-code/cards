@@ -189,7 +189,7 @@ body > .sound { position: absolute; top: 14px; left: max(18px, calc(50% - 320px)
 .only { justify-content: center; }
 .scene .springs { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
 .scene .springs svg { max-width: 170px; }
-.law { text-align: center; color: var(--accent); font-size: 1.45rem; line-height: 1.5; }
+.law { text-align: center; color: var(--accent); font-size: 1.3rem; line-height: 1.5; }
 .say { font-size: 1.2rem; line-height: 1.75; text-align: center; min-height: 5.25em; display: grid; place-content: center; }
 .only .say { font-size: 1.4rem; }
 .controls { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 14px; }
@@ -229,3 +229,17 @@ body > .sound { position: absolute; top: 14px; left: max(18px, calc(50% - 320px)
 @keyframes fill { from { transform: scaleX(0); } }
 @keyframes fall { to { transform: translate(var(--side), 620px) rotate(var(--turn)); } }
 @keyframes float { to { translate: 0 -9px; rotate: 2deg; } }
+
+/* ===== السؤال: الرسمة والخيارات الأربعة ===== */
+.fig { display: block; width: 100%; height: auto; }
+.ask-fig { margin-top: 14px; padding: 14px; }
+.quiz { padding: 22px 4px 0; }
+.options { display: grid; gap: 10px; margin-top: 10px; }
+.options button { display: flex; align-items: center; gap: 14px; text-align: start; padding: 8px 12px; line-height: 1.5; opacity: 1; color: var(--ink); }
+.options b, .letter { flex: none; display: inline-grid; place-content: center; width: 36px; height: 36px; border-radius: 50%; background: var(--level); color: #14112e; font-weight: inherit; line-height: 1; }
+.result .letter { font-size: 1.15rem; margin-inline-end: 6px; }
+.options button:disabled { cursor: default; background: var(--tile); }
+.options .right, .options .right:disabled { border-color: var(--green); background: #1d4f49; }
+.options .wrong, .options .wrong:disabled { border-color: var(--red); background: #4a2142; }
+.quiz p { margin-top: 12px; min-height: 3.5em; }
+.quiz .good { color: var(--green); } .quiz .bad { color: #ffb3ab; }
