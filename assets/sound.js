@@ -1,5 +1,5 @@
 // ===== المؤثرات الصوتية =====
-// تسجيلات حقيقية قصيرة من مجلد sfx، ومصادرها بملف "مصادر الأصوات.txt".
+// نغمات ناعمة وهادية من مجلد sfx، بيعملها make_sounds.py.
 // المتصفحات ما بتسمح بالصوت إلا بعد أول كبسة من الطالب.
 const sound = (() => {
   const KEY = "cards-sound-off";
@@ -28,7 +28,7 @@ const sound = (() => {
     side.pan.value = pan;
     return node.connect(side).connect(out);
   };
-  // بنجهز التسجيلات أول ما تفتح الصفحة، حتى يطلع الصوت فوراً مع الكبسة
+  // بنجهز الأصوات أول ما تفتح الصفحة، حتى يطلع الصوت فوراً مع الكبسة
   const [folder, version] = document.currentScript.src.split("sound.js");
   const samples = {};
   const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
@@ -48,7 +48,7 @@ const sound = (() => {
     const gain = ctx.createGain();
     source.buffer = samples[name];
     source.playbackRate.value = rate;
-    gain.gain.value = volume * 0.55; // حتى ما تغطي الكبسات على صوت الحركة
+    gain.gain.value = volume * 0.6;
     source.connect(gain);
     place(gain, pan);
     source.start(ctx.currentTime + at);
@@ -77,32 +77,32 @@ const sound = (() => {
     const now = ctx.currentTime;
     v.source.playbackRate.setTargetAtTime(rate, now, 0.02);
     v.gain.gain.cancelScheduledValues(now);
-    v.gain.gain.setTargetAtTime(volume, now, 0.03);
-    v.gain.gain.setTargetAtTime(0, now + 0.15, 0.04);
+    v.gain.gain.setTargetAtTime(volume, now, 0.08);
+    v.gain.gain.setTargetAtTime(0, now + 0.15, 0.1);
   };
 
   let clapping;
   const effects = {
     click: () => hit("click", { volume: 0.7 }),
-    // الميكانيك: تعبئة ساعة. الكهرباء: مفتاح وشرارة. الأمواج: رشة مي
+    // كل قسم إله نغمتين غير التاني
     M: () => hit("gears"),
     E: () => hit("spark"),
     W: () => hit("water"),
-    // سحبة كرت، وكل ما كان أصعب صوته أعمق
-    card: (level) => hit("card", { rate: [1.15, 1, 0.82][level - 1] || 1 }),
+    // نغمة وحدة، وكل ما كان الكرت أصعب بتصير أعمق
+    card: (level) => hit("card", { rate: [1.122, 1, 0.841][level - 1] || 1 }),
     soon: () => hit("knock"),
     open: () => hit("fan"),
     shut: () => hit("place"),
     scene: () => hit("shove", { volume: 0.7 }),
-    law: () => { hit("chip", { at: 0.3 }); hit("chip", { at: 0.42, rate: 1.12 }); },
+    law: () => { hit("chip", { at: 0.3 }); hit("chip", { at: 0.42, rate: 1.5 }); },
     arrive: () => hit("stop", { volume: 0.8 }),
     ask: () => hit("fan", { volume: 0.8 }),
     later: () => hit("place"),
     cheer: () => { clapping = hit("applause"); },
-    // إذا سكر التهنئة، التصفيق بيخف وبيوقف
+    // إذا سكر التهنئة، اللحن بيخف وبيوقف
     hush: () => { if (clapping) clapping.gain.setTargetAtTime(0, ctx.currentTime, 0.12); clapping = null; },
   };
-  // دقة خشب مع كل دور: الجسم التقيل دقته أعمق
+  // نغمة واطية مع كل دور: الجسم التقيل نغمته أعمق
   const tock = (size, pan) => hit("tock", { rate: Math.sqrt(36 / size), volume: 0.8, pan });
 
   const buttons = [...document.querySelectorAll(".sound")];
@@ -143,7 +143,7 @@ const sound = (() => {
     const plain = event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
     if (el.matches("a") && plain && el.origin === location.origin) {
       event.preventDefault();
-      leave(el.href, el.matches("a.tile") ? 420 : el.matches(".row") ? 260 : 120);
+      leave(el.href, el.matches("a.tile") ? 480 : el.matches(".row") ? 320 : 130);
     }
   });
 
