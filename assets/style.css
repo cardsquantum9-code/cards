@@ -153,6 +153,54 @@ figcaption { color: var(--ink); line-height: 1.7; margin-top: 8px; }
 .near { display: flex; justify-content: space-between; gap: 12px; margin-top: 26px; padding-inline: 4px; }
 .near a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); }
 
+/* ===== التهنئة والشرح المتحرك ===== */
+dialog { border: 0; padding: 0; color: var(--ink); background: var(--page); width: 100%; max-width: 560px; border-radius: 28px; max-height: 100%; overflow: auto; }
+dialog::backdrop { background: rgb(8 6 22 / .82); }
+.go, .yes { background: var(--accent) !important; border-color: var(--accent) !important; color: #14112e !important; }
+.go { position: relative; display: block; overflow: hidden; border-radius: 16px; padding: 12px; text-align: center; text-decoration: none; font-size: 1.15rem; }
+.go i { position: absolute; inset: 0; background: #fff; opacity: .45; transform-origin: right; animation: fill 4.5s linear both; }
+.go span { position: relative; }
+#cheer { text-align: center; padding: 22px; width: min(100% - 36px, 420px); background: var(--tile); overflow: hidden; }
+#cheer img { display: block; width: min(60vw, 230px); height: auto; margin: 0 auto 8px; }
+#cheer h2 { font-size: 2.3rem; color: var(--accent); }
+#cheer p { font-size: 1.15rem; margin-bottom: 20px; }
+.confetti { position: absolute; inset: 0; pointer-events: none; }
+.confetti i { position: absolute; top: -18px; width: 10px; height: 16px; border-radius: 2px; animation: fall 2.6s ease-in both; }
+
+#review { padding: 16px 18px 20px; }
+#review header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+#review header button { min-height: 44px; padding: 2px 16px; }
+.dots { display: flex; gap: 5px; margin: 14px 0; }
+.dots i { flex: 1; height: 5px; border-radius: 3px; background: linear-gradient(var(--accent), var(--accent)) right / calc(var(--full, 0) * 100%) 100% no-repeat var(--line); }
+.screen { background: var(--tile); border-radius: 24px; padding: 18px; min-height: 470px; display: flex; }
+.scene { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
+.show { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 16px; }
+.only .show { display: none; }
+.only { justify-content: center; }
+.scene .springs { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
+.scene .springs svg { max-width: 170px; }
+.law { text-align: center; color: var(--accent); font-size: 1.45rem; line-height: 1.5; }
+.say { font-size: 1.2rem; line-height: 1.75; text-align: center; min-height: 5.25em; display: grid; place-content: center; }
+.only .say { font-size: 1.4rem; }
+.controls { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 14px; }
+.energy svg { display: block; width: 100%; height: auto; direction: ltr; }
+.axis { stroke: var(--axis); stroke-width: 2; }
+.split { display: flex; height: 34px; border-radius: 10px; overflow: hidden; margin-top: 12px; }
+.split .ep { background: #7db4ff; }
+.split .ek { background: var(--accent); flex: 1; }
+.energy p { display: flex; justify-content: space-between; margin-top: 6px; }
+.energy span.ep { color: #7db4ff; } .energy span.ek { color: var(--accent); }
+.energy b { font-weight: inherit; display: inline-block; min-width: 3em; text-align: center; }
+.ask, .kept { text-align: center; padding: 34px 6px 10px; }
+.ask h2, .kept h2 { font-size: 1.9rem; }
+.ask p, .kept p { margin: 6px 0 22px; }
+.ask button { display: block; width: 100%; margin-top: 10px; }
+.to-review { display: block; background: var(--tile); border: 2px solid var(--red); border-radius: 20px; padding: 12px 18px; margin: 0 0 26px; text-align: center; text-decoration: none; }
+.to-review:hover { background: var(--tile-hover); }
+.filter .again { grid-column: 1 / -1; }
+.filter .again[aria-pressed] { --level: #ffb3ab; }
+#review-list { margin-top: 18px; }
+
 /* ===== الحركة: بتوقف لحالها عند اللي مخفف الحركة بجهازه ===== */
 @media (prefers-reduced-motion: no-preference) {
   .tile img, .topic img { animation: rise .55s cubic-bezier(.2, .8, .3, 1.25) backwards; transition: scale .25s, rotate .25s; }
@@ -163,6 +211,11 @@ figcaption { color: var(--ink); line-height: 1.7; margin-top: 8px; }
   .tile:hover img { scale: 1.07; rotate: -4deg; }
   .tile:active img { scale: .93; rotate: 4deg; }
   .reveal[open] > div { animation: rise .35s ease-out; }
+  #cheer[open] img { animation: pop .7s cubic-bezier(.2, .9, .3, 1.5) backwards; }
+  .law { animation: rise .45s ease-out; }
 }
 @keyframes rise { from { translate: 0 22px; } }
+@keyframes pop { from { scale: .3; rotate: -14deg; } }
+@keyframes fill { from { transform: scaleX(0); } }
+@keyframes fall { to { transform: translate(var(--side), 620px) rotate(var(--turn)); } }
 @keyframes float { to { translate: 0 -9px; rotate: 2deg; } }
