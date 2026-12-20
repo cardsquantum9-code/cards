@@ -91,6 +91,28 @@ document.querySelectorAll("[data-mark]").forEach((el) => {
   if (mark) el.textContent = mark === "ok" ? "فهمتها" : "للمراجعة";
 });
 
+// ===== شريط التقدم وفرز المستويات بصفحة البحث =====
+const progress = document.querySelector(".progress");
+if (progress) {
+  const ids = [...document.querySelectorAll("[data-mark]")].map((el) => el.dataset.mark);
+  const done = ids.filter((id) => marks[id] === "ok").length;
+  progress.querySelector("p").textContent = `فهمت ${done} من ${ids.length} كروت جاهزة`;
+  progress.hidden = false;
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    progress.querySelector("i").style.width = `${(100 * done) / ids.length}%`;
+  }));
+
+  const filter = document.querySelector(".filter");
+  const buttons = [...filter.querySelectorAll("button")];
+  const items = [...document.querySelectorAll(".list [data-level]")];
+  filter.hidden = false;
+  buttons.forEach((b) => b.addEventListener("click", () => {
+    buttons.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    items.forEach((li) => { li.hidden = Boolean(b.value) && li.dataset.level !== b.value; });
+    document.querySelector("#none").hidden = items.some((li) => !li.hidden);
+  }));
+}
+
 // ===== 3) فتح كرت برقمه، إذا الكاميرا ما قرأت الـQR =====
 const form = document.querySelector("#find");
 if (form) {
@@ -106,4 +128,26 @@ if (form) {
       ? `شرح الكرت ${id} لسا ما نزل.`
       : "اكتب الرقم متل ما هو على الكرت، مثلاً M1-19.";
   });
+}
+
+// ===== 4) الموقع متل التطبيق: بينضاف على الشاشة وبيشتغل بدون نت =====
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register(`${document.documentElement.dataset.up}sw.js`).catch(() => {});
+}
+const install = document.querySelector(".install");
+if (install && !matchMedia("(display-mode: standalone)").matches && !navigator.standalone) {
+  const text = install.querySelector("p");
+  const button = install.querySelector("button");
+  // أندرويد: المتصفح بيعطينا نافذة الإضافة الجاهزة
+  addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    text.textContent = "خلي الموقع على شاشة جوالك متل التطبيق";
+    button.hidden = install.hidden = false;
+    button.onclick = async () => { await event.prompt(); install.hidden = true; };
+  });
+  // آيفون: ما في نافذة جاهزة، فمنشرح الطريقة
+  if (/iPhone|iPad/.test(navigator.userAgent)) {
+    text.textContent = "لتضيف الموقع على شاشتك: اضغط زر المشاركة، وبعدها «إضافة إلى الشاشة الرئيسية»";
+    install.hidden = false;
+  }
 }
