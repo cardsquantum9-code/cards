@@ -32,10 +32,10 @@ function moveSpring(svg, time, loud) {
     const order = all.indexOf(svg);
     const pan = all.length > 1 ? 0.6 - 1.2 * order : 0; // الأول عاليمين والتاني عالشمال
     const speed = Math.abs((amplitude * 2 * Math.PI * Math.sin(angle)) / period);
-    const base = 430 * Math.sqrt(36 / size); // الجسم التقيل صوته أعمق
-    sound.move(`spring${order}`, base * 2 ** (-x / 55), 0.13 * Math.min(1, Math.sqrt(speed / 150)), pan);
+    const base = Math.sqrt(36 / size); // الجسم التقيل صوته أعمق
+    sound.move(`spring${order}`, "spring", base * 2 ** (-x / 80), 1.3 * Math.min(1, speed / 110), pan);
     // دقة مع كل دور كامل، فالطالب بيقدر يعد
-    if (cycle > (svg.cycle ?? 0)) sound.note(base / 2, { to: base / 3, length: 0.12, volume: 0.3, type: "triangle", pan });
+    if (cycle > (svg.cycle ?? 0)) sound.tock(size, pan);
   }
   svg.cycle = cycle;
 }
@@ -145,7 +145,7 @@ if (markBox) {
     leaving = setTimeout(() => { location.href = link.href; }, 4500);
   };
   // إذا سكر التهنئة، بيضل بالصفحة وما منرجعه غصب عنه
-  cheer.addEventListener("close", () => clearTimeout(leaving));
+  cheer.addEventListener("close", () => { clearTimeout(leaving); sound.play("hush"); });
 
   // --- بدي راجعها: شرح متحرك، وبعده سؤال ---
   const part = (name) => review.querySelector(name);
@@ -169,7 +169,7 @@ if (markBox) {
       const goal = Number(energy.dataset.x);
       const x = Number.isNaN(goal) ? Math.cos(time * 1.3) : goal + (1 - goal) * Math.max(0, 1 - time / 1.2) ** 3;
       // صوت الجسم وهو عم يتزحلق: بيعلى كل ما بعد عن المركز
-      if (playing && step) sound.move("energy", 300 * 2 ** Math.abs(x), 0.14 * Math.min(1, Math.abs(x - energyX) / step / 1.3));
+      if (playing && step) sound.move("energy", "rub", 0.8 + 0.4 * Math.abs(x), 0.8 * Math.min(1, Math.abs(x - energyX) / step / 1.3));
       if (playing && step && time >= 1.2 && time - step < 1.2 && !Number.isNaN(goal)) sound.play("arrive");
       energyX = x;
       const ep = Math.round(x * x * 100);

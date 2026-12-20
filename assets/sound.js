@@ -1,5 +1,5 @@
 // ===== المؤثرات الصوتية =====
-// المتصفح بيعمل الأصوات بنفسه وقت اللزوم، فما في ولا ملف صوت بالموقع.
+// تسجيلات حقيقية قصيرة من مجلد sfx، ومصادرها بملف "مصادر الأصوات.txt".
 // المتصفحات ما بتسمح بالصوت إلا بعد أول كبسة من الطالب.
 const sound = (() => {
   const KEY = "cards-sound-off";
@@ -7,7 +7,6 @@ const sound = (() => {
   try { off = localStorage.getItem(KEY) === "1"; } catch { /* التخزين مسكر */ }
   let ctx = null;
   let out = null;
-  let hiss = null;
   const voices = new Map();
 
   const wake = () => {
@@ -18,9 +17,6 @@ const sound = (() => {
       ctx = new Context();
       out = ctx.createDynamicsCompressor(); // حتى ما يعلى الصوت كتير إذا اجتمعوا كم صوت
       out.connect(ctx.destination);
-      hiss = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-      const data = hiss.getChannelData(0);
-      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
     }
     if (ctx.state !== "running") ctx.resume().catch(() => {});
   };
@@ -32,103 +28,82 @@ const sound = (() => {
     side.pan.value = pan;
     return node.connect(side).connect(out);
   };
-  // شكل الصوت: بيطلع بسرعة وبيخف لحاله
-  const shape = (source, { at = 0, length = 0.15, volume = 0.2, pan = 0 }) => {
-    const start = ctx.currentTime + at;
+  // بنجهز التسجيلات أول ما تفتح الصفحة، حتى يطلع الصوت فوراً مع الكبسة
+  const [folder, version] = document.currentScript.src.split("sound.js");
+  const samples = {};
+  const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  if (Offline) {
+    const decoder = new Offline(1, 1, 44100);
+    ["spring", "rub", "tock", "gears", "spark", "water", "card", "fan", "place", "shove", "knock", "chip", "stop", "click", "applause"]
+      .forEach(async (name) => {
+        try {
+          const data = await (await fetch(`${folder}sfx/${name}.m4a${version}`)).arrayBuffer();
+          decoder.decodeAudioData(data, (buffer) => { samples[name] = buffer; }, () => {});
+        } catch { /* بدون نت، وما انحفظ قبل */ }
+      });
+  }
+  const hit = (name, { at = 0, volume = 1, rate = 1, pan = 0 } = {}) => {
+    if (!ready() || !samples[name]) return;
+    const source = ctx.createBufferSource();
     const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.exponentialRampToValueAtTime(volume, start + 0.008);
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
+    source.buffer = samples[name];
+    source.playbackRate.value = rate;
+    gain.gain.value = volume * 0.55; // حتى ما تغطي الكبسات على صوت الحركة
     source.connect(gain);
     place(gain, pan);
-    return start;
-  };
-  const note = (from, options = {}) => {
-    if (!ready()) return;
-    const { to = from, length = 0.15, type = "sine" } = options;
-    const osc = ctx.createOscillator();
-    osc.type = type;
-    const start = shape(osc, options);
-    osc.frequency.setValueAtTime(from, start);
-    osc.frequency.exponentialRampToValueAtTime(to, start + length);
-    osc.start(start);
-    osc.stop(start + length + 0.02);
-  };
-  const noise = (from, options = {}) => {
-    if (!ready()) return;
-    const { to = from, length = 0.15 } = options;
-    const source = ctx.createBufferSource();
-    source.buffer = hiss;
-    const filter = ctx.createBiquadFilter();
-    filter.type = "bandpass";
-    source.connect(filter);
-    const start = shape(filter, options);
-    filter.frequency.setValueAtTime(from, start);
-    filter.frequency.exponentialRampToValueAtTime(to, start + length);
-    source.start(start, Math.random() * 0.5);
-    source.stop(start + length + 0.02);
+    source.start(ctx.currentTime + at);
+    return gain;
   };
 
   // صوت مستمر بيمشي مع الحركة. إذا وقفت الحركة وما حدا ناداه، بيسكت لحاله.
-  const move = (key, frequency, volume, pan = 0) => {
-    if (!ready()) return;
+  const move = (key, name, rate, volume, pan = 0) => {
+    if (!ready() || !samples[name]) return;
     let v = voices.get(key);
     if (!v) {
-      const osc = ctx.createOscillator();
+      const source = ctx.createBufferSource();
       const gain = ctx.createGain();
-      osc.type = "triangle";
-      osc.frequency.value = frequency;
+      source.buffer = samples[name];
+      source.loop = true; // أول التسجيل وآخره نفس الشي، فما بيبين مكان الإعادة
+      source.loopStart = 0.1;
+      source.loopEnd = 0.1 + (name === "spring" ? 4 : 3);
+      source.playbackRate.value = rate;
       gain.gain.value = 0;
-      osc.connect(gain);
+      source.connect(gain);
       place(gain, pan);
-      osc.start();
-      v = { osc, gain };
+      source.start(0, Math.random() * 2);
+      v = { source, gain };
       voices.set(key, v);
     }
     const now = ctx.currentTime;
-    v.osc.frequency.setTargetAtTime(frequency, now, 0.02);
+    v.source.playbackRate.setTargetAtTime(rate, now, 0.02);
     v.gain.gain.cancelScheduledValues(now);
     v.gain.gain.setTargetAtTime(volume, now, 0.03);
     v.gain.gain.setTargetAtTime(0, now + 0.15, 0.04);
   };
 
+  let clapping;
   const effects = {
-    click: () => note(640, { to: 420, length: 0.07, volume: 0.16, type: "triangle" }),
-    // الميكانيك: مسننات بتلف. الكهرباء: شرارة. الأمواج: موجة بتطلع وبتنزل
-    M: () => {
-      [0, 0.05, 0.1].forEach((at) => note(1300, { to: 700, at, length: 0.035, volume: 0.12, type: "square" }));
-      note(240, { to: 150, at: 0.14, length: 0.16, volume: 0.35, type: "triangle" });
-    },
-    E: () => {
-      noise(5200, { to: 1800, length: 0.12, volume: 0.35 });
-      note(1500, { to: 260, length: 0.13, volume: 0.11, type: "sawtooth" });
-      note(1760, { at: 0.1, length: 0.2, volume: 0.16 });
-    },
-    W: () => {
-      note(380, { to: 920, length: 0.14, volume: 0.24 });
-      note(920, { to: 480, at: 0.11, length: 0.2, volume: 0.22 });
-    },
-    // كل ما كان الكرت أصعب، الصوت أعمق
-    card: (level) => {
-      noise(1600, { to: 4200, length: 0.09, volume: 0.3 });
-      note([880, 660, 440][level - 1] || 660, { at: 0.06, length: 0.18, volume: 0.2, type: "triangle" });
-    },
-    soon: () => note(210, { to: 140, length: 0.16, volume: 0.3, type: "triangle" }),
-    open: () => note(380, { to: 900, length: 0.16, volume: 0.2 }),
-    shut: () => note(700, { to: 320, length: 0.13, volume: 0.16 }),
-    scene: () => noise(500, { to: 2600, length: 0.28, volume: 0.28 }),
-    law: () => [1047, 1568].forEach((f, i) => note(f, { at: 0.2 + i * 0.1, length: 0.45, volume: 0.13 })),
-    arrive: () => note(740, { length: 0.25, volume: 0.16 }),
-    ask: () => [523, 784].forEach((f, i) => note(f, { at: i * 0.15, length: 0.3, volume: 0.2, type: "triangle" })),
-    later: () => [440, 349].forEach((f, i) => note(f, { at: i * 0.16, length: 0.3, volume: 0.18, type: "triangle" })),
-    cheer: () => {
-      [523, 659, 784].forEach((f, i) => note(f, { at: 0.08 + i * 0.12, length: 0.22, volume: 0.24, type: "triangle" }));
-      [523, 784, 1047, 1319].forEach((f) => note(f, { at: 0.46, length: 0.95, volume: 0.15, type: "triangle" }));
-      for (let i = 0; i < 12; i++) { // فرقعة القصاصات
-        noise(1500 + Math.random() * 3000, { at: 0.5 + Math.random() * 1.3, length: 0.05, volume: 0.2, pan: Math.random() * 1.6 - 0.8 });
-      }
-    },
+    click: () => hit("click", { volume: 0.7 }),
+    // الميكانيك: تعبئة ساعة. الكهرباء: مفتاح وشرارة. الأمواج: رشة مي
+    M: () => hit("gears"),
+    E: () => hit("spark"),
+    W: () => hit("water"),
+    // سحبة كرت، وكل ما كان أصعب صوته أعمق
+    card: (level) => hit("card", { rate: [1.15, 1, 0.82][level - 1] || 1 }),
+    soon: () => hit("knock"),
+    open: () => hit("fan"),
+    shut: () => hit("place"),
+    scene: () => hit("shove", { volume: 0.7 }),
+    law: () => { hit("chip", { at: 0.3 }); hit("chip", { at: 0.42, rate: 1.12 }); },
+    arrive: () => hit("stop", { volume: 0.8 }),
+    ask: () => hit("fan", { volume: 0.8 }),
+    later: () => hit("place"),
+    cheer: () => { clapping = hit("applause"); },
+    // إذا سكر التهنئة، التصفيق بيخف وبيوقف
+    hush: () => { if (clapping) clapping.gain.setTargetAtTime(0, ctx.currentTime, 0.12); clapping = null; },
   };
+  // دقة خشب مع كل دور: الجسم التقيل دقته أعمق
+  const tock = (size, pan) => hit("tock", { rate: Math.sqrt(36 / size), volume: 0.8, pan });
 
   const buttons = [...document.querySelectorAll(".sound")];
   const label = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(!off)));
@@ -149,8 +124,8 @@ const sound = (() => {
   });
 
   // الصوت بده لحظة ليطلع، فمنستنى شوي قبل ما نروح للصفحة الجديدة
-  const leave = (url) => {
-    if (ready()) setTimeout(() => { location.href = url; }, 230); else location.href = url;
+  const leave = (url, wait = 160) => {
+    if (ready()) setTimeout(() => { location.href = url; }, wait); else location.href = url;
   };
 
   // صوت لكل كبسة بالموقع
@@ -168,9 +143,9 @@ const sound = (() => {
     const plain = event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
     if (el.matches("a") && plain && el.origin === location.origin) {
       event.preventDefault();
-      leave(el.href);
+      leave(el.href, el.matches("a.tile") ? 420 : el.matches(".row") ? 260 : 120);
     }
   });
 
-  return { play: (name) => effects[name](), note, move, leave };
+  return { play: (name) => effects[name](), move, tock, leave };
 })();
