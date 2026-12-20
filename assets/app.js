@@ -19,6 +19,27 @@ function drawSpring(svg, x) {
   box.setAttribute("y", bottom);
 }
 
+// النابض بيتحرك وبيطلع صوته معه: بيطلع الجسم بيعلى الصوت، وبينزل بيوطى.
+// وكل ما كان أسرع صوته أوضح، وعند الطرف بيسكت لأن السرعة صفر.
+function moveSpring(svg, time, loud) {
+  const { amplitude, period, size } = svg.dataset;
+  const angle = (2 * Math.PI * time) / period;
+  const x = amplitude * Math.cos(angle);
+  drawSpring(svg, x);
+  const cycle = Math.floor(time / period);
+  if (loud) {
+    const all = [...svg.closest(".springs").querySelectorAll("svg")];
+    const order = all.indexOf(svg);
+    const pan = all.length > 1 ? 0.6 - 1.2 * order : 0; // الأول عاليمين والتاني عالشمال
+    const speed = Math.abs((amplitude * 2 * Math.PI * Math.sin(angle)) / period);
+    const base = 430 * Math.sqrt(36 / size); // الجسم التقيل صوته أعمق
+    sound.move(`spring${order}`, base * 2 ** (-x / 55), 0.13 * Math.min(1, Math.sqrt(speed / 150)), pan);
+    // دقة مع كل دور كامل، فالطالب بيقدر يعد
+    if (cycle > (svg.cycle ?? 0)) sound.note(base / 2, { to: base / 3, length: 0.12, volume: 0.3, type: "triangle", pan });
+  }
+  svg.cycle = cycle;
+}
+
 document.querySelectorAll("[data-springs]").forEach((figure) => {
   const svgs = [...figure.querySelectorAll("svg")];
   const button = figure.querySelector(".pause");
@@ -27,10 +48,14 @@ document.querySelectorAll("[data-springs]").forEach((figure) => {
   let time = 0;
   let last = null;
 
-  const draw = () => svgs.forEach((svg) => {
-    const { amplitude, period } = svg.dataset;
-    drawSpring(svg, amplitude * Math.cos((2 * Math.PI * time) / period));
-  });
+  // الرسمة بتضل تتحرك، بس صوتها بيطلع 8 ثواني حتى ما يزعج
+  let loudUntil = 0;
+  const reveal = figure.closest("details");
+  reveal?.addEventListener("toggle", () => { loudUntil = reveal.open ? time + 8 : 0; });
+  const draw = () => {
+    const loud = playing && time < loudUntil && !document.querySelector("dialog[open]");
+    svgs.forEach((svg) => moveSpring(svg, time, loud));
+  };
   const frame = (now) => {
     if (!playing) return;
     if (last !== null) time += Math.min(now - last, 100) / 1000;
@@ -44,6 +69,7 @@ document.querySelectorAll("[data-springs]").forEach((figure) => {
   button.addEventListener("click", () => {
     playing = !playing;
     last = null;
+    loudUntil = time + 8;
     label();
     if (playing) requestAnimationFrame(frame);
   });
@@ -113,6 +139,7 @@ if (markBox) {
       }
     }
     cheer.showModal();
+    sound.play("cheer");
     const link = cheer.querySelector(".go");
     link.focus();
     leaving = setTimeout(() => { location.href = link.href; }, 4500);
@@ -132,47 +159,27 @@ if (markBox) {
   let playing = false;
   let last = null;
 
-  // الصوت: كل مشهد إله ملف. إذا ما في تسجيل أو ما اشتغل، المشهد بيمشي عالوقت متل العادة
-  const tracks = scenes.map((s) => s.dataset.audio);
-  const voice = new Audio();
-  const mute = part('[data-do="mute"]');
-  let speaking = false;
-  let tail = 0; // سكتة صغيرة بعد كل جملة
-  try { voice.muted = localStorage.getItem("cards-muted") === "1"; } catch { /* التخزين مسكر */ }
-  mute.hidden = !tracks.some(Boolean);
-  mute.setAttribute("aria-pressed", String(!voice.muted));
-  voice.addEventListener("error", () => { speaking = false; });
-  const speak = () => {
-    if (speaking && !voice.ended) voice.play().catch((e) => { if (e.name !== "AbortError") speaking = false; });
-  };
-  const loadVoice = () => {
-    voice.pause();
-    tail = 0;
-    speaking = Boolean(tracks[index]);
-    if (speaking) voice.src = tracks[index];
-    if (playing) speak();
-  };
-
-  const drawScene = () => {
+  let energyX = 0;
+  const drawScene = (step = 0) => {
     const scene = scenes[index];
-    scene.querySelectorAll("svg[data-period]").forEach((svg) => {
-      const { amplitude, period } = svg.dataset;
-      drawSpring(svg, amplitude * Math.cos((2 * Math.PI * time) / period));
-    });
+    scene.querySelectorAll("svg[data-period]").forEach((svg) => moveSpring(svg, time, playing));
     const energy = scene.querySelector(".energy");
     if (energy) {
       // x من 0 (المركز) لـ 1 (الطرف)، والكامنة هي مربعها
       const goal = Number(energy.dataset.x);
       const x = Number.isNaN(goal) ? Math.cos(time * 1.3) : goal + (1 - goal) * Math.max(0, 1 - time / 1.2) ** 3;
+      // صوت الجسم وهو عم يتزحلق: بيعلى كل ما بعد عن المركز
+      if (playing && step) sound.move("energy", 300 * 2 ** Math.abs(x), 0.14 * Math.min(1, Math.abs(x - energyX) / step / 1.3));
+      if (playing && step && time >= 1.2 && time - step < 1.2 && !Number.isNaN(goal)) sound.play("arrive");
+      energyX = x;
       const ep = Math.round(x * x * 100);
       energy.querySelector(".mass").setAttribute("x", 160 + 130 * x - 17);
       energy.querySelector("i.ep").style.width = `${ep}%`;
       energy.querySelector("span.ep b").textContent = `${ep}%`;
       energy.querySelector("span.ek b").textContent = `${100 - ep}%`;
     }
-    const filled = speaking && voice.duration > 0 ? voice.currentTime / voice.duration : time / lengths[index];
     [...dots.children].forEach((d, i) => {
-      d.style.setProperty("--full", i < index ? 1 : i > index ? 0 : Math.min(1, filled));
+      d.style.setProperty("--full", i < index ? 1 : i > index ? 0 : Math.min(1, time / lengths[index]));
     });
   };
   const label = () => { part('[data-do="play"]').textContent = playing ? "وقّف" : "شغّل"; };
@@ -181,10 +188,8 @@ if (markBox) {
     const step = last === null ? 0 : Math.min(now - last, 100) / 1000;
     last = now;
     time += step;
-    if (speaking && voice.ended) tail += step;
-    if (speaking && !voice.currentTime && time > 6) speaking = false; // النت ما عم يجيب الصوت
-    if (speaking ? tail > 0.6 : time >= lengths[index]) { go(index + 1); if (!playing) return; }
-    drawScene();
+    if (time >= lengths[index]) { go(index + 1); if (!playing) return; }
+    drawScene(step);
     requestAnimationFrame(tick);
   };
   const play = (on) => {
@@ -192,15 +197,15 @@ if (markBox) {
     playing = on;
     last = null;
     label();
-    if (on) speak(); else voice.pause();
     if (start) requestAnimationFrame(tick);
   };
   const go = (n) => {
-    if (n >= scenes.length) { play(false); only(".ask"); part(".yes").focus(); return; }
+    if (n >= scenes.length) { play(false); only(".ask"); sound.play("ask"); part(".yes").focus(); return; }
     index = Math.max(0, n);
     time = 0;
     scenes.forEach((s, i) => { s.hidden = i !== index; });
-    loadVoice();
+    sound.play("scene");
+    if (scenes[index].querySelector(".law")) sound.play("law");
     drawScene();
   };
   const actions = {
@@ -209,26 +214,20 @@ if (markBox) {
     play: () => play(!playing),
     again: () => { only(".watch"); go(0); play(true); },
     got: () => { review.close(); congratulate(); },
-    later: () => { only(".kept"); part(".kept .go").focus(); },
+    later: () => { only(".kept"); sound.play("later"); part(".kept .go").focus(); },
     close: () => review.close(),
-    mute: () => {
-      voice.muted = !voice.muted;
-      mute.setAttribute("aria-pressed", String(!voice.muted));
-      try { localStorage.setItem("cards-muted", voice.muted ? "1" : "0"); } catch { /* التخزين مسكر */ }
-    },
   };
   review.addEventListener("click", (event) => {
     const button = event.target.closest("[data-do]");
     if (button) actions[button.dataset.do]();
   });
-  review.addEventListener("close", () => { playing = false; voice.pause(); });
+  review.addEventListener("close", () => { playing = false; });
 
   buttons.forEach((b) => b.addEventListener("click", () => {
     if (b.value === "ok") { congratulate(); return; }
     saveMark(id, "again");
     show();
     review.showModal();
-    tracks.forEach((t) => t && fetch(t).catch(() => {})); // منجهز الصوت كله من الأول
     if (scenes.length) actions.again(); else actions.later();
   }));
 }
@@ -297,7 +296,7 @@ if (form) {
       .replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
     const m = typed.match(/^\s*([MEW]\d)\s*[-– ]?\s*(\d{1,2})\s*$/);
     const id = m ? `${m[1]}-${m[2].padStart(2, "0")}` : "";
-    if (ready.includes(id)) { location.href = `c/${id}/index.html`; return; }
+    if (ready.includes(id)) { sound.play("open"); sound.leave(`c/${id}/index.html`); return; }
     document.querySelector("#find-error").textContent = m
       ? `شرح الكرت ${id} لسا ما نزل.`
       : "اكتب الرقم متل ما هو على الكرت، مثلاً M1-19.";

@@ -39,7 +39,7 @@ h2 { font-size: 1.3rem; line-height: 1.5; }
 .top a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; text-decoration: none; }
 .top a:hover { color: var(--ink); }
 .top img { width: 38px; height: 38px; }
-.top a + a { color: var(--sec); }
+.top a + a { color: var(--sec); margin-inline-start: auto; }
 
 /* ===== القوانين ===== */
 .math { font-family: "Cambria Math", Cambria, Georgia, serif; font-weight: 400; white-space: nowrap; display: inline-block; font-size: 1.12em; }
@@ -171,7 +171,11 @@ dialog::backdrop { background: rgb(8 6 22 / .82); }
 #review header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 #review header h2 { flex: 1; }
 .sound svg { display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-#review .sound { background: var(--tile); color: var(--ink); border-color: var(--line); padding-inline: 9px; }
+.sound { background: var(--tile); min-height: 44px; padding: 2px 9px; }
+#review header .sound { padding: 2px 9px; }
+.sound[aria-pressed="true"] { background: var(--tile); border-color: var(--line); color: var(--ink); }
+.sound[aria-pressed="false"] { color: var(--muted); }
+body > .sound { position: absolute; top: 14px; left: max(18px, calc(50% - 320px)); z-index: 1; }
 .sound[aria-pressed="true"] .off, .sound[aria-pressed="false"] .on { display: none; }
 #review header button { min-height: 44px; padding: 2px 16px; }
 .dots { display: flex; gap: 5px; margin: 14px 0; }
